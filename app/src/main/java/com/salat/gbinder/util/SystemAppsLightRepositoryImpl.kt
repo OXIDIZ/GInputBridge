@@ -25,7 +25,8 @@ class SystemAppsLightRepositoryImpl(private val context: Context) : SystemAppsLi
 
         const val GMP_PACKAGE = "com.geely.online.service"
         private val TRUSTED_GMP_CERT_SHA256 = setOf(
-            "3C:3B:A7:FC:9F:A7:FD:C2:6D:5C:4B:D7:36:8E:E1:EF:30:6B:C9:D8:5F:A3:CF:53:97:7F:49:FE:3F:2A:59:75"
+            "3C:3B:A7:FC:9F:A7:FD:C2:6D:5C:4B:D7:36:8E:E1:EF:30:6B:C9:D8:5F:A3:CF:53:97:7F:49:FE:3F:2A:59:75",
+            "23:02:C8:EF:9F:BB:AD:B9:A0:07:FF:FA:E2:D1:36:69:30:56:0C:E5:45:28:8F:50:FC:E4:76:8D:51:45:DD:66" // OXIDIZ/GMediaProxy release certificate
         )
         private const val MEDIA_SESSION_SERVICE_INTERFACE =
             "androidx.media3.session.MediaSessionService"
