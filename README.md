@@ -1,4 +1,16 @@
-# GInputBridge
+# GInputBridge — форк OXIDIZ
+
+Форк [Salat39/GInputBridge](https://github.com/Salat39/GInputBridge) для головных устройств Geely с OneOS. Основан на [оригинальной версии 4.6.2](https://github.com/Salat39/GInputBridge/releases/tag/4.6.2).
+
+## Что изменено в форке
+
+- **Текущий источник звука сохраняется при запуске GInputBridge.** Приложение больше не переводит OneOS в ONLINE при инициализации. Это позволяет продолжать слушать штатное радио, если оно уже выбрано. Использована [правка mmwtl/nodefaultonline](https://github.com/mmwtl/GInputBridge/commit/3c03800d4739a848e8646d9c711bb84d29d70836).
+- **Добавлена совместимость с [форком GMediaProxy](https://github.com/OXIDIZ/GMediaProxy) 1.2.1 (1040).** GInputBridge распознаёт его по сертификату подписи. Когда выбран ONLINE, команды «предыдущий трек», «следующий трек» и «воспроизведение/пауза» могут передаваться через OneOS MediaCenter в GMediaProxy, а оттуда в выбранную медиасессию.
+
+Подписанные сборки и список изменений доступны в разделе [Releases](https://github.com/OXIDIZ/GInputBridge/releases).
+
+<details>
+<summary>Описание оригинального проекта Salat39</summary>
 
 **GInputBridge** (Git repository `gbinder`, application id `com.salat.gbinder`) is an Android app for automotive head units. It combines a **custom launcher** (grid of apps, recents, theming), **hardware key and media bridging**, **system overlays** (drive mode, task manager, and related UI), and **vendor integration** (Geely / EcarX stacks) behind a single product.
 
@@ -133,3 +145,5 @@ The app registers **accessibility** and **notification listener** services and u
 
 - **GInputBridge** — product name (`rootProject.name` / archives base name).  
 - **`gbinder`** — repository / short name for the same codebase.
+
+</details>
