@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 object GeneralPrefs {
     val DATA_SYNC_ENABLED = booleanPreferencesKey("MEDIA_DATA_SYNC_ENABLED")
     val DEBUG_MODE = booleanPreferencesKey("DEBUG_MODE")
-    val FULL_BROADCAST = booleanPreferencesKey("FULL_BROADCAST")
     val TRACK_KEY_EVENTS = booleanPreferencesKey("TRACK_KEY_EVENTS")
     val CUSTOM_LONG_PRESS_ENABLED = booleanPreferencesKey("CUSTOM_LONG_PRESS_ENABLED")
     val CUSTOM_LONG_PRESS_TIME = intPreferencesKey("CUSTOM_LONG_PRESS_TIME")
@@ -41,7 +40,6 @@ object GeneralPrefs {
     val ENABLE_ADB_HELPER = booleanPreferencesKey("ENABLE_ADB_HELPER")
     val ADB_HELPER_PORT = intPreferencesKey("ADB_HELPER_PORT")
     val ADB_DIM_AUTO_STOP = booleanPreferencesKey("ADB_DIM_AUTO_STOP")
-    val ALT_MUTE = booleanPreferencesKey("ALT_MUTE")
     val ALT_MENU = booleanPreferencesKey("ALT_MENU")
     val ALT_LONG_TIME = intPreferencesKey("ALT_LONG_TIME")
     val APP_PANEL_STEP_DELAY = intPreferencesKey("APP_PANEL_STEP_DELAY")
@@ -50,9 +48,16 @@ object GeneralPrefs {
     val CAR_FN_DEFAULT_WHEEL_HEAT = intPreferencesKey("CAR_FN_DEFAULT_WHEEL_HEAT")
     val CAR_FN_DEFAULT_DRIVER_HEAT = intPreferencesKey("CAR_FN_DEFAULT_DRIVER_HEAT")
     val CAR_FN_DEFAULT_PASSENGER_HEAT = intPreferencesKey("CAR_FN_DEFAULT_PASSENGER_HEAT")
+    val CAR_FN_DEFAULT_REAR_LEFT_HEAT = intPreferencesKey("CAR_FN_DEFAULT_REAR_LEFT_HEAT")
+    val CAR_FN_DEFAULT_REAR_RIGHT_HEAT = intPreferencesKey("CAR_FN_DEFAULT_REAR_RIGHT_HEAT")
     val CAR_FN_DEFAULT_DRIVER_VENT = intPreferencesKey("CAR_FN_DEFAULT_DRIVER_VENT")
     val CAR_FN_DEFAULT_PASSENGER_VENT = intPreferencesKey("CAR_FN_DEFAULT_PASSENGER_VENT")
     val CAR_FN_CLIMATE_TEMP_STEP = floatPreferencesKey("CAR_FN_CLIMATE_TEMP_STEP")
+    val CAR_FN_CLIMATE_SEATS = booleanPreferencesKey("CAR_FN_CLIMATE_SEATS")
+    val CAR_FN_CLIMATE_TEMP_VOLUME = booleanPreferencesKey("CAR_FN_CLIMATE_TEMP_VOLUME")
+    val CAR_FN_CLIMATE_FAN_VOLUME = booleanPreferencesKey("CAR_FN_CLIMATE_FAN_VOLUME")
+    val CAR_FN_SEAT_MEMORY_STOCK = booleanPreferencesKey("CAR_FN_SEAT_MEMORY_STOCK")
+    val DETECTED_CAR_MODEL = stringPreferencesKey("DETECTED_CAR_MODEL")
 
     // Not in ALL_KEYS - import restores these keys only when the backup contains them
     val ENABLED_MEDIA_APPS = stringPreferencesKey("ENABLED_MEDIA_APPS")
@@ -68,7 +73,6 @@ object GeneralPrefs {
         get() = listOf(
             DATA_SYNC_ENABLED,
             DEBUG_MODE,
-            FULL_BROADCAST,
             TRACK_KEY_EVENTS,
             CUSTOM_LONG_PRESS_ENABLED,
             CUSTOM_LONG_PRESS_TIME,
@@ -100,7 +104,6 @@ object GeneralPrefs {
             ENABLE_ADB_HELPER,
             ADB_HELPER_PORT,
             ADB_DIM_AUTO_STOP,
-            ALT_MUTE,
             ALT_MENU,
             ALT_LONG_TIME,
             APP_PANEL_STEP_DELAY,
@@ -109,9 +112,15 @@ object GeneralPrefs {
             CAR_FN_DEFAULT_WHEEL_HEAT,
             CAR_FN_DEFAULT_DRIVER_HEAT,
             CAR_FN_DEFAULT_PASSENGER_HEAT,
+            CAR_FN_DEFAULT_REAR_LEFT_HEAT,
+            CAR_FN_DEFAULT_REAR_RIGHT_HEAT,
             CAR_FN_DEFAULT_DRIVER_VENT,
             CAR_FN_DEFAULT_PASSENGER_VENT,
             CAR_FN_CLIMATE_TEMP_STEP,
+            CAR_FN_CLIMATE_SEATS,
+            CAR_FN_CLIMATE_TEMP_VOLUME,
+            CAR_FN_CLIMATE_FAN_VOLUME,
+            CAR_FN_SEAT_MEMORY_STOCK
         )
 
     val DYNAMIC_PREFIX_KEYS

@@ -23,6 +23,16 @@ internal fun levelSpec(function: CarFunction): Triple<Int, Int, List<Int>>? = wh
         CarFunctionIds.ZONE_PASSENGER,
         CarFunctionIds.SEAT_HEAT_LEVELS
     )
+    CarFunction.REAR_LEFT_HEAT -> Triple(
+        CarPropertyKey.HVAC_FUNC_SEAT_HEATING,
+        CarFunctionIds.ZONE_REAR_LEFT,
+        CarFunctionIds.SEAT_HEAT_LEVELS
+    )
+    CarFunction.REAR_RIGHT_HEAT -> Triple(
+        CarPropertyKey.HVAC_FUNC_SEAT_HEATING,
+        CarFunctionIds.ZONE_REAR_RIGHT,
+        CarFunctionIds.SEAT_HEAT_LEVELS
+    )
     CarFunction.DRIVER_VENT -> Triple(
         CarPropertyKey.HVAC_FUNC_SEAT_VENTILATION,
         CarFunctionIds.ZONE_DRIVER,
@@ -60,9 +70,10 @@ internal suspend fun CarRepository.readTempLimit(propertyId: Int): Float {
 internal suspend fun CarRepository.readMeColdLevel(): Boolean? {
     val seat = readLevelValue(CarPropertyKey.HVAC_FUNC_SEAT_HEATING, CarFunctionIds.ZONE_DRIVER)
     val wheel = readLevelValue(CarPropertyKey.HVAC_FUNC_STEERING_WHEEL_HEAT, Integer.MIN_VALUE)
+    val wheelAutoA = getIntProperty(CarPropertyKey.HVAC_FUNC_STEERING_WHEEL_HEAT_A) == 1
     if (seat == -1 || wheel == -1) return null
     return normalizeLevelValue(CarFunction.DRIVER_HEAT, seat) == CarFunctionIds.SEAT_HEAT_L3 &&
-        normalizeLevelValue(CarFunction.WHEEL_HEAT, wheel) == CarFunctionIds.STEERING_HEAT_L3
+        (wheelAutoA || normalizeLevelValue(CarFunction.WHEEL_HEAT, wheel) == CarFunctionIds.STEERING_HEAT_L3)
 }
 
 internal fun normalizeLevelValue(function: CarFunction, value: Int): Int = when (function) {
@@ -75,7 +86,8 @@ internal fun normalizeLevelValue(function: CarFunction, value: Int): Int = when 
         CarFunctionIds.STEERING_HEAT_L3 -> value
         else -> 0
     }
-    CarFunction.DRIVER_HEAT, CarFunction.PASSENGER_HEAT -> when (value) {
+    CarFunction.DRIVER_HEAT, CarFunction.PASSENGER_HEAT,
+    CarFunction.REAR_LEFT_HEAT, CarFunction.REAR_RIGHT_HEAT -> when (value) {
         1 -> CarFunctionIds.SEAT_HEAT_L1
         2 -> CarFunctionIds.SEAT_HEAT_L2
         3 -> CarFunctionIds.SEAT_HEAT_L3

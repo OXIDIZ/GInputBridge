@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.geely.lib.oneosapi.input.KeyCode
 import com.salat.gbinder.NightScreen
 import com.salat.gbinder.R
 import com.salat.gbinder.car.data.CarPropertyKey
@@ -42,6 +43,11 @@ class CarFunctionController(
     private val showMirrorDialog: () -> Unit,
     private val defaultHeatVentLevel: (CarFunction) -> Int = { CarFunction.DEFAULT_HEAT_VENT_LEVEL },
     private val climateTempStep: () -> Float = { CarFunction.DEFAULT_CLIMATE_TEMP_STEP },
+    private val climateSeats: () -> Boolean = { false },
+    private val climateTempVolume: () -> Boolean = { true },
+    private val climateFanVolume: () -> Boolean = { false },
+    private val setClimateWheelVolumeActive: (Boolean) -> Unit = {},
+    private val seatMemoryStock: () -> Boolean = { false },
     private val isIgnitionDriving: () -> Boolean = { true },
 ) {
     private val mutex = Mutex()
@@ -108,6 +114,7 @@ class CarFunctionController(
                 if (!isClimateUiVisible()) return false
                 when (keyCode) {
                     KEY_PLAY -> {
+                        if (climateTempVolume() != climateFanVolume()) return true
                         current.fanMode = !current.fanMode
                         session.set(current)
                         requestClimateOpen()
@@ -119,8 +126,15 @@ class CarFunctionController(
                         true
                     }
                     KEY_PREV, KEY_NEXT -> {
+                        val tempArrows = !climateTempVolume()
+                        val fanArrows = !climateFanVolume()
+                        if (!tempArrows && !fanArrows) return false
                         val up = keyCode == KEY_NEXT
-                        if (current.fanMode) adjustFan(up) else adjustTemp(up)
+                        val fan = when {
+                            tempArrows && fanArrows -> current.fanMode
+                            else -> fanArrows
+                        }
+                        if (fan) adjustFan(up) else adjustTemp(up)
                         lockMediaControl(LEVEL_LOCK_SEC, false)
                         true
                     }
@@ -128,6 +142,25 @@ class CarFunctionController(
                 }
             }
         }
+    }
+
+    suspend fun handleWheelVolumeKey(keyCode: Int): Boolean = mutex.withLock {
+        silentToasts = false
+        val current = session.get() as? PadSession.Climate ?: return false
+        val tempVolume = climateTempVolume()
+        val fanVolume = climateFanVolume()
+        if ((!tempVolume && !fanVolume) || !isClimateUiVisible()) return false
+        val up = when (keyCode) {
+            KeyCode.KEYCODE_R_VOLUME_UP -> true
+            KeyCode.KEYCODE_R_VOLUME_DOWN -> false
+            else -> return false
+        }
+        val fan = when {
+            tempVolume && fanVolume -> current.fanMode
+            else -> fanVolume
+        }
+        if (fan) adjustFan(up) else adjustTemp(up)
+        true
     }
 
     suspend fun trigger(
@@ -157,6 +190,8 @@ class CarFunctionController(
                     CarFunction.WHEEL_HEAT,
                     CarFunction.DRIVER_HEAT,
                     CarFunction.PASSENGER_HEAT,
+                    CarFunction.REAR_LEFT_HEAT,
+                    CarFunction.REAR_RIGHT_HEAT,
                     CarFunction.DRIVER_VENT,
                     CarFunction.PASSENGER_VENT -> {
                         val turnedOn = toggleHeatVent(function)
@@ -208,10 +243,6 @@ class CarFunctionController(
             function == CarFunction.ME_HOT -> {
                 trigger(if (meHotActive) CarFunction.ME_COOLED else CarFunction.ME_HOT, explicit = true, silent = true)
             }
-            function == CarFunction.ME_COLD -> {
-                val coldActive = isMeColdActive()
-                trigger(if (coldActive) CarFunction.ME_WARMED else CarFunction.ME_COLD, explicit = true, silent = true)
-            }
             levelSpec(function) == null -> trigger(function, silent = true)
             else -> runCatching {
                 mutex.withLock {
@@ -238,6 +269,8 @@ class CarFunctionController(
         CarFunction.WHEEL_HEAT,
         CarFunction.DRIVER_HEAT,
         CarFunction.PASSENGER_HEAT,
+        CarFunction.REAR_LEFT_HEAT,
+        CarFunction.REAR_RIGHT_HEAT,
         CarFunction.DRIVER_VENT,
         CarFunction.PASSENGER_VENT,
         CarFunction.FRONT_DEFROST,
@@ -252,12 +285,36 @@ class CarFunctionController(
             return
         }
         refreshTempLimits()
-        launchPackage(climatePackage)
+        if (climateSeats()) {
+            openHvacPage(HVAC_PAGE_SEAT)
+        } else {
+            launchPackage(climatePackage)
+        }
+        beginClimatePadSession()
+    }
+
+    private suspend fun beginClimatePadSession() {
         levelExpireJob?.cancel()
         levelExpireJob = null
         session.set(PadSession.Climate(fanMode = false))
+        setClimateWheelVolumeActive(climateTempVolume() || climateFanVolume())
         lockMediaControl(LEVEL_LOCK_SEC, true)
-        toast(R.string.car_fn_toast_temperature)
+        if (climateTempVolume() == climateFanVolume()) toast(R.string.car_fn_toast_temperature)
+    }
+
+    private fun openHvacPage(page: Int, seatPage: Int? = null) {
+        scope.launch(Dispatchers.Main) {
+            runCatching {
+                context.startActivity(
+                    Intent().apply {
+                        component = ComponentName(SEAT_MEMORY_PACKAGE, HVAC_MAIN_ACTIVITY)
+                        putExtra(ENTER_HVAC_PAGE, page)
+                        if (seatPage != null) putExtra(ENTER_SEAT_PAGE, seatPage)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                )
+            }.onFailure { Timber.e(it) }
+        }
     }
 
     private suspend fun hideClimateMenu() {
@@ -287,12 +344,13 @@ class CarFunctionController(
         if (current is PadSession.Climate) {
             session.compareAndSet(current, null)
         }
+        setClimateWheelVolumeActive(false)
         levelExpireJob?.cancel()
         levelExpireJob = null
         CarFunctionToast.hide()
     }
 
-    private fun isClimateUiVisible(): Boolean = runCatching {
+    fun isClimateUiVisible(): Boolean = runCatching {
         context.contentResolver.query(
             CLIMATE_QUERY_URI,
             arrayOf(CLIMATE_QUERY_GET_VISIBILITY),
@@ -325,14 +383,15 @@ class CarFunctionController(
     }
 
     private fun openSeatMemory() {
+        if (CarFunction.SEAT_MEMORY.hasSeatMemorySettings(carModel) && seatMemoryStock()) {
+            openHvacPage(HVAC_PAGE_SEAT, SEAT_PAGE_POSITION)
+            return
+        }
         scope.launch(Dispatchers.Main) {
             runCatching {
                 context.startActivity(
                     Intent().apply {
-                        component = ComponentName(
-                            SEAT_MEMORY_PACKAGE,
-                            SEAT_MEMORY_ACTIVITY,
-                        )
+                        component = ComponentName(SEAT_MEMORY_PACKAGE, SEAT_MEMORY_ACTIVITY)
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     }
                 )
@@ -452,6 +511,7 @@ class CarFunctionController(
         levelExpireJob?.cancel()
         levelExpireJob = null
         session.set(PadSession.LevelCycle(function, includeOff = includeOff))
+        setClimateWheelVolumeActive(false)
         levelExpireJob = scope.launch {
             delay(LEVEL_LOCK_SEC * 1000L)
             val current = session.get()
@@ -466,6 +526,8 @@ class CarFunctionController(
             CarFunction.WHEEL_HEAT -> R.string.car_fn_toast_wheel_heat to R.string.car_fn_toast_status_off_m
             CarFunction.DRIVER_HEAT -> R.string.car_fn_toast_driver_heat to R.string.car_fn_toast_status_off_m
             CarFunction.PASSENGER_HEAT -> R.string.car_fn_toast_passenger_heat to R.string.car_fn_toast_status_off_m
+            CarFunction.REAR_LEFT_HEAT -> R.string.car_fn_toast_rear_left_heat to R.string.car_fn_toast_status_off_m
+            CarFunction.REAR_RIGHT_HEAT -> R.string.car_fn_toast_rear_right_heat to R.string.car_fn_toast_status_off_m
             CarFunction.DRIVER_VENT -> R.string.car_fn_toast_driver_vent to R.string.car_fn_toast_status_off_f
             CarFunction.PASSENGER_VENT -> R.string.car_fn_toast_passenger_vent to R.string.car_fn_toast_status_off_f
             else -> return
@@ -698,7 +760,7 @@ class CarFunctionController(
         toast(R.string.car_fn_toast_me_cooled)
     }
 
-    private suspend fun isMeColdActive(): Boolean =
+    suspend fun isMeColdActive(): Boolean =
         meColdActive || (car.readMeColdLevel() ?: false)
 
     private suspend fun applyMeCold() {
@@ -880,6 +942,12 @@ class CarFunctionController(
         private const val SEAT_MEMORY_PACKAGE = "com.geely.hvac"
         private const val SEAT_MEMORY_ACTIVITY =
             "com.geely.hvac.activity.SeatSetDetailActivity"
+        private const val HVAC_MAIN_ACTIVITY =
+            "com.geely.hvac.activity.GlyMainActivity"
+        private const val ENTER_HVAC_PAGE = "enter_hvac_page"
+        private const val ENTER_SEAT_PAGE = "enter_seat_page"
+        private const val HVAC_PAGE_SEAT = 1
+        private const val SEAT_PAGE_POSITION = 4
         const val KEY_PREV = 200088
         const val KEY_NEXT = 200087
         const val KEY_PLAY = 200085

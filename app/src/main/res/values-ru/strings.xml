@@ -23,10 +23,10 @@
     <string name="grant_notification_access">Для корректной работы предоставьте приложению «доступ к уведомлениям»</string>
     <string name="accessibility_features">Спец. возможности</string>
     <string name="settings">Настройки</string>
-    <string name="binder_active">Слушатель активен</string>
-    <string name="binder_disabled">Слушатель отключен</string>
+    <string name="binder_active">Сервис активен</string>
+    <string name="binder_disabled">Сервис отключён</string>
     <string name="enable">Включить</string>
-    <string name="key_binder_sync">Слушатель нажатий</string>
+    <string name="key_binder_sync">Работу приложения: кнопки, медиа, режимы вождения, API и фоновые функции</string>
     <string name="refresh_rate">Частота синхронизации</string>
 
     <string name="media_source">Медиаисточник</string>
@@ -47,8 +47,6 @@
 
     <string name="debug_mode">Режим отладки</string>
     <string name="show_touch_logs">Показывать логи нажатий</string>
-    <string name="broadcast_intents">Широковещательные события</string>
-    <string name="broadcast_intents_desc">Если выкл, отправляет события нажатия только в MacroDroid</string>
     <string name="track_keycode_event">Отслеживать KeyEvent</string>
     <string name="low_level_key_events">Низкоуровневые события нажатий</string>
     <string name="app_panel_step_delay">Тайминг запуска в пошаговой панели приложений</string>
@@ -56,7 +54,7 @@
     <string name="custom_long_press_timing">Кастомный тайминг долгого нажатия</string>
     <string name="custom_long_press_timing_desc">Вызов события долгого нажатия через заданное время. Работает для кнопок, которые посылают KeyEvent. Если кнопка не отправляет KeyEvent, сработает стандартный обработчик долгих нажатий</string>
     <string name="long_press_trigger_timing">Тайминг долгого нажатия</string>
-    <string name="alt_long_press_trigger_timing">Тайминг альт. долгого нажатия</string>
+    <string name="alt_long_press_trigger_timing">Тайминг альт. долгого нажатия \"Menu\"</string>
     <!--    <string name="detect_double_tap">Определять мультишорт</string>-->
     <!--    <string name="double_click_description">Если во временное окно тайминга было сделано 2 коротких нажатия, произойдёт событие мультишорта. Если нет - произойдёт обычное короткое нажатие. Для даблкликов по одной кнопке необходимо установить тайминг ~0,3 секунды из-за аппаратного тайм-аута. Тайминг не должен превышать длительность кастомного долгого нажатия</string>-->
     <string name="detect_double_tap">Определять двойные нажатия</string>
@@ -77,7 +75,7 @@
 
     <string name="show_documentation">Показать API</string>
     <string name="api_documentation_title">API</string>
-    <string name="api_documentation_subtitle">Broadcast-интенты для MacroDroid и других приложений автоматизации</string>
+    <string name="api_documentation_subtitle">Broadcast-интенты для MacroDroid и других приложений автоматизации. Требует включения главного переключателя</string>
     <string name="media_control">Управление медиа</string>
     <string name="media_control_desc">Активируйте эту функцию, чтобы использовать кнопки руля для переключения треков, паузы и воспроизведения. Когда медиаприложение показывается на экране, управление автоматически переходит к нему</string>
     <string name="media_apps">Медиаприложения</string>
@@ -104,14 +102,19 @@
     <string name="kbd_desc_select_action">Выберите действие, которое вы хотите выполнить при срабатывании</string>
     <string name="kbd_desc_select_app">Выберите приложение, которое нужно запускать</string>
     <string name="kbd_hint_press_buttons">Нажмите кнопки</string>
+    <string name="kbd_hint_volume_up">Прокрутка вверх перестанет увеличивать громкость.\nЧтобы вернуть регулировку, удалите привязку.</string>
+    <string name="kbd_hint_volume_down">Прокрутка вниз перестанет уменьшать громкость.\nЧтобы вернуть регулировку, удалите привязку.</string>
+    <string name="kbd_hint_mute">Кнопка Mute перестанет выключать и включать звук.\nЧтобы вернуть эту функцию, удалите привязку.</string>
     <string name="kbd_pattern_double">Двойное нажатие</string>
     <string name="kbd_pattern_long">Долгое нажатие</string>
     <string name="kbd_pattern_multi">Мультилонг</string>
     <string name="kbd_pattern_short">Короткое нажатие</string>
+    <string name="kbd_pattern_wheel_scroll">Прокрутка колеса</string>
     <string name="kbd_pattern_double2">двойное</string>
     <string name="kbd_pattern_long2">долгое</string>
     <string name="kbd_pattern_multi2">мультилонг</string>
     <string name="kbd_pattern_short2">короткое</string>
+    <string name="kbd_pattern_wheel_scroll2">прокрутка</string>
     <string name="kbd_edit_title">Изменить</string>
     <string name="kbd_edit_subtitle">Выберите что хотите изменить</string>
     <string name="kbd_edit_keys_title">Кнопки</string>
@@ -141,15 +144,20 @@
     <string name="kbd_fullscreen_to_split_title">Переход из полного экрана в сплит и обратно в полный экран</string>
     <string name="kbd_fullscreen_to_split_desc">Переключает последние навигатор + медиа в сплит и обратно в полный экран</string>
     <string name="kbd_car_functions_title">Функции авто</string>
-    <string name="kbd_car_functions_desc">Климат, подогревы и другие функции автомобиля</string>
+    <string name="kbd_car_functions_desc">Климат, обогревы и другие функции автомобиля</string>
     <string name="kbd_title_car_function">Функция авто</string>
     <string name="kbd_desc_select_car_function">Выберите функцию автомобиля</string>
     <string name="kbd_car_function_panel_title">Панель функций</string>
     <string name="kbd_car_function_panel_desc">Показать окно с настроенными функциями для быстрого управления</string>
     <string name="kbd_desc_car_function_panel">Перетащите вверх функции, которые будут показаны на панели</string>
+    <string name="kbd_reset_car_function_panel">Сброс</string>
     <string name="car_function_panel_functions">Функции на панели</string>
     <string name="kbd_title_panel_settings">Настройки панели</string>
     <string name="kbd_desc_panel_settings">Поведение и положение этой панели на экране</string>
+    <string name="kbd_title_fn_panel_appearance">Внешний вид панели функций</string>
+    <string name="kbd_desc_fn_panel_appearance">Тайминг скрытия, цвета и подписи панели функций авто</string>
+    <string name="kbd_title_app_panel_timing">Тайминги панели приложений</string>
+    <string name="kbd_desc_app_panel_timing">Тайминг запуска и скрытия панели приложений</string>
     <string name="kbd_panel_adjust_position">Настроить вертикальную позицию</string>
     <string name="kbd_panel_adjust_position_desc">Перетащите панель на нужную высоту экрана</string>
     <string name="kbd_panel_position_offset">Сдвиг по вертикали: %1$d px</string>
@@ -161,9 +169,11 @@
     <string name="car_fn_mirror_settings">Настройка зеркал</string>
     <string name="car_fn_volume_settings_desc">Открыть штатную панель громкости</string>
     <string name="car_fn_mirror_settings_desc">Открыть штатную панель регулировки зеркал</string>
-    <string name="car_fn_wheel_heat">Подогрев руля</string>
-    <string name="car_fn_driver_heat">Подогрев водителя</string>
-    <string name="car_fn_passenger_heat">Подогрев пассажира</string>
+    <string name="car_fn_wheel_heat">Обогрев руля</string>
+    <string name="car_fn_driver_heat">Обогрев водителя</string>
+    <string name="car_fn_passenger_heat">Обогрев пассажира</string>
+    <string name="car_fn_rear_left_heat">Обогрев задний левый</string>
+    <string name="car_fn_rear_right_heat">Обогрев задний правый</string>
     <string name="car_fn_driver_vent">Вентиляция водителя</string>
     <string name="car_fn_passenger_vent">Вентиляция пассажира</string>
     <string name="car_fn_recirculation">Рециркуляция</string>
@@ -181,39 +191,54 @@
     <string name="car_fn_wipers">Дворники</string>
     <string name="car_fn_climate_menu_desc">Покажет штатное меню климата.\nПовторное нажатие скроет климат</string>
     <string name="car_fn_seat_memory_desc">Открыть память сидений</string>
-    <string name="car_fn_wheel_heat_desc">Поочерёдно переключает уровень подогрева</string>
-    <string name="car_fn_driver_heat_desc">Поочерёдно переключает уровень подогрева</string>
-    <string name="car_fn_passenger_heat_desc">Поочерёдно переключает уровень подогрева</string>
+    <string name="car_fn_wheel_heat_desc">Поочерёдно переключает уровень обогрева</string>
+    <string name="car_fn_driver_heat_desc">Поочерёдно переключает уровень обогрева</string>
+    <string name="car_fn_passenger_heat_desc">Поочерёдно переключает уровень обогрева</string>
+    <string name="car_fn_rear_left_heat_desc">Поочерёдно переключает уровень обогрева</string>
+    <string name="car_fn_rear_right_heat_desc">Поочерёдно переключает уровень обогрева</string>
     <string name="car_fn_driver_vent_desc">Поочерёдно переключает уровень вентиляции</string>
     <string name="car_fn_passenger_vent_desc">Поочерёдно переключает уровень вентиляции</string>
     <string name="car_fn_recirculation_desc">Переключение функции</string>
     <string name="car_fn_antibuks_desc">Переключение функции</string>
-    <string name="car_fn_light_desc">Переключение режима фар</string>
+    <string name="car_fn_light_desc">Включает режим \"Auto\" если свет выключен и выключает фары если свет включен\nЕсли хотите переключать между другими режимами, то используйте функцию \"Смена режимов света фар\"</string>
+    <string name="car_fn_light_touch_desc">Поочерёдно переключает режим фар</string>
     <string name="car_fn_front_defrost_desc">Переключение функции</string>
     <string name="car_fn_max_defrost_desc">Переключение функции</string>
     <string name="car_fn_rear_defrost_desc">Переключение функции</string>
     <string name="car_fn_me_hot_desc">Включает кондиционер, рециркуляцию, минимальную температуру, сильный обдув и вентиляцию сиденья.\nПовторное нажатие возвращает предыдущую температуру и обдув, и выключает рециркуляцию и вентиляцию</string>
-    <string name="car_fn_me_cold_desc">Включает максимальный подогрев сиденья и руля. Повторное нажатие выключает</string>
+    <string name="car_fn_me_cold_desc">Включает максимальный обогрев сиденья и руля. Повторное нажатие выключает</string>
     <string name="car_fn_trunk_desc">Открыть багажник</string>
     <string name="car_fn_mirrors_desc">Сложить / разложить</string>
     <string name="car_fn_wipers_desc">Перевести дворники в сервисный режим и обратно</string>
-    <string name="car_fn_default_level_title">Уровень по-умолчанию</string>
-    <string name="car_fn_default_temp_step_title">Шаг по-умолчанию</string>
+    <string name="car_fn_default_level_title">Уровень по умолчанию</string>
+    <string name="car_fn_default_temp_step_title">Шаг температуры</string>
+    <string name="car_fn_climate_temp_control_title">Температура</string>
+    <string name="car_fn_climate_fan_control_title">Обдув</string>
+    <string name="car_fn_climate_temp_control_arrows">Стрелки</string>
+    <string name="car_fn_climate_temp_control_volume">Колесико</string>
+    <string name="car_fn_climate_menu_mode_title">Меню климата</string>
+    <string name="car_fn_climate_menu_mode_ac">A/C</string>
+    <string name="car_fn_climate_menu_mode_seats">Сиденья</string>
+    <string name="car_fn_seat_memory_mode_title">Режим памяти сидений</string>
+    <string name="car_fn_seat_memory_mode_stock">Штатный</string>
+    <string name="car_fn_seat_memory_mode_hidden">Скрытый</string>
     <string name="drive_mode_show_toast">Показывать пасхалки</string>
     <string name="car_fn_toast_temperature">Температура</string>
     <string name="car_fn_toast_status_off_m">выключен</string>
     <string name="car_fn_toast_status_off_f">выключена</string>
     <string name="car_fn_toast_status_off_n">выключено</string>
     <string name="car_fn_toast_status_on_m">включен</string>
-    <string name="car_fn_toast_wheel_heat_off">Выключаю подогрев руля</string>
-    <string name="car_fn_toast_wheel_heat">Подогрев руля</string>
-    <string name="car_fn_toast_wheel_heat_level">Подогрев руля %1$d</string>
-    <string name="car_fn_toast_driver_heat_off">Выключаю подогрев водителя</string>
-    <string name="car_fn_toast_driver_heat">Подогрев водителя</string>
-    <string name="car_fn_toast_driver_heat_level">Подогрев водителя %1$d</string>
-    <string name="car_fn_toast_passenger_heat_off">Выключаю подогрев пассажира</string>
-    <string name="car_fn_toast_passenger_heat">Подогрев пассажира</string>
-    <string name="car_fn_toast_passenger_heat_level">Подогрев пассажира %1$d</string>
+    <string name="car_fn_toast_wheel_heat_off">Выключаю обогрев руля</string>
+    <string name="car_fn_toast_wheel_heat">Обогрев руля</string>
+    <string name="car_fn_toast_wheel_heat_level">Обогрев руля %1$d</string>
+    <string name="car_fn_toast_driver_heat_off">Выключаю обогрев водителя</string>
+    <string name="car_fn_toast_driver_heat">Обогрев водителя</string>
+    <string name="car_fn_toast_driver_heat_level">Обогрев водителя %1$d</string>
+    <string name="car_fn_toast_passenger_heat_off">Выключаю обогрев пассажира</string>
+    <string name="car_fn_toast_passenger_heat">Обогрев пассажира</string>
+    <string name="car_fn_toast_passenger_heat_level">Обогрев пассажира %1$d</string>
+    <string name="car_fn_toast_rear_left_heat">Обогрев задний левый</string>
+    <string name="car_fn_toast_rear_right_heat">Обогрев задний правый</string>
     <string name="car_fn_toast_driver_vent_off">Выключаю вентиляцию водителя</string>
     <string name="car_fn_toast_driver_vent">Вентиляция водителя</string>
     <string name="car_fn_toast_driver_vent_level">Вентиляция водителя %1$d</string>
@@ -476,7 +501,7 @@
     <string name="headlight">Свет фар</string>
     <string name="headlight_settings">Управление фарами</string>
     <string name="system_parameters">Системные параметры</string>
-    <string name="free_button_action_custom">Чтобы освободить действие кнопки для пользовательских привязок, выберите одно из зелёных (Custom) действий. После этого действие кнопки станет доступным в GIB. Для Atlas требуются дополнительные шаги для отключения.</string>
+    <string name="free_button_action_custom">Чтобы освободить действие кнопки для пользовательских привязок, выберите одно из зелёных (Custom) действий. После этого действие кнопки станет доступным в GIB.</string>
     <string name="free_button_action_unbind">Отвязать (Custom)</string>
     <string name="turn_signal_volume">Громкость звука поворотников</string>
     <string name="low">Низкая</string>
@@ -601,6 +626,8 @@
     <string name="running_apps_desc">Показывает недавние приложения как на телефоне</string>
     <string name="home">Домой</string>
     <string name="home_action_simulation">Симуляция системного действия \"Домой\"</string>
+    <string name="kbd_navi_alice_title">Алиса в Яндекс Навигаторе</string>
+    <string name="kbd_navi_alice_desc">Нажимает кнопку вызова Алисы, когда она видна в Навигаторе</string>
     <string name="night_mode">Режим \"ночь\"</string>
     <string name="night_mode_desc">Включает черный фон, чтобы дисплей не слепил.\nВыход - касанием дисплея или повторным вызовом функции или запуском приложения с кнопок руля</string>
     <string name="recents">Переключатель задач</string>
@@ -609,8 +636,6 @@
     <string name="additional_press_processing">Доп. обработка нажатий</string>
     <string name="alternative_menu_detection">Альт. определение \"Menu\"</string>
     <string name="alternative_menu_detection_desc">Если у вас не определяются долгие нажатия кнопки \"Menu\", попробуйте включить альтернативный способ определения нажатий для этой кнопки</string>
-    <string name="alternative_mute_detection">Альт. определение \"Mute\"</string>
-    <string name="alternative_mute_detection_desc">Если у вас не определяются долгие нажатия кнопки \"Mute\", попробуйте включить альтернативный способ определения нажатий для этой кнопки</string>
     <string name="return_to_previous_app">Возврат в прошлое приложение</string>
     <string name="return_to_previous_app_desc">Разворачивает предыдущее открытое приложение</string>
     <string name="media_control_mode_full_title">Полное</string>
@@ -867,6 +892,21 @@ SMART - Включает только если ранее было включе�
 <strong>Дополнение2</strong>: exitCode = код завершения, 0 = успех, -1 = ADB не подключён или ошибка транспорта, -2 = таймаут<br>
 <strong>Дополнение3</strong>: output = вывод команды
 ]]></string>
+
+    <string name="api_text13"><![CDATA[<strong>Громкость с руля</strong>
+<br>
+<br>
+Временное отключение регулировки громкости колесом на руле. Назначенные действия и рычаг на центральной панели продолжают работать:
+<br>
+В MacroDroid: Действия -> Отправить интент
+<br>
+<strong>Цель</strong>: Broadcast<br>
+<strong>Действие:</strong> com.salat.gbinder.SET_WHEEL_VOLUME_CONTROL<br>
+<strong>Пакет</strong>: com.salat.gbinder<br><br>
+<strong>Дополнение1:</strong> enabled=[0|1] -> 0 отключает регулировку, 1 сразу возвращает её<br>
+<strong>Дополнение2:</strong> duration -> время отключения в секундах, по умолчанию 60 (необязательно)<br><br>
+Повторная отправка enabled = 0 запускает отсчёт заново
+]]></string>
     <string name="apply">Применить</string>
     <string name="geely_launcher_empty_grid">Нажмите + чтобы добавить</string>
     <string name="geely_launcher_add_apps">Приложения лаунчера</string>
@@ -936,13 +976,15 @@ SMART - Включает только если ранее было включе�
     <string name="car_function_accent_mode">Акцентный режим</string>
     <string name="car_function_accent_mode_desc">Заливать активные функции авто акцентным цветом со светлой иконкой и индикатором</string>
     <string name="car_function_max_first">От сильного к слабому</string>
-    <string name="car_function_max_first_desc">Порядок ступеней подогрева и вентиляции 3-2-1\nЕсли выключить, то 1-2-3</string>
+    <string name="car_function_max_first_desc">Порядок ступеней обогрева и вентиляции 3-2-1\nЕсли выключить, то 1-2-3</string>
     <string name="car_function_long_press_off">Выключение долгим нажатием</string>
-    <string name="car_function_long_press_off_desc">Долгое нажатие выключает активную функцию авто с любой ступени подогрева или вентиляции. Если функция выключена, долгое нажатие открывает меню.</string>
+    <string name="car_function_long_press_off_desc">Долгое нажатие выключает активную функцию авто с любой ступени обогрева или вентиляции. Если функция выключена, долгое нажатие открывает меню.</string>
     <string name="car_function_palette">Цвет активных функций</string>
     <string name="car_function_palette_blue">Синий</string>
     <string name="car_function_palette_teal">Бирюза</string>
     <string name="car_function_palette_emerald">Изумруд</string>
     <string name="car_function_palette_violet">Фиолетовый</string>
+    <string name="car_function_yellow_levels">Деления уровней снизу желтым цветом</string>
+    <string name="car_function_labels">Показывать подписи в панели функций</string>
     <string name="grant_permission_hint">Найдите GInputBridge в списке и включите для него разрешение</string>
 </resources>

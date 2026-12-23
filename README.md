@@ -1,9 +1,10 @@
 # GInputBridge — форк OXIDIZ
 
-Форк [Salat39/GInputBridge](https://github.com/Salat39/GInputBridge) для головных устройств Geely с OneOS. Основан на [оригинальной версии 4.6.2](https://github.com/Salat39/GInputBridge/releases/tag/4.6.2).
+Форк [Salat39/GInputBridge](https://github.com/Salat39/GInputBridge) для головных устройств Geely с OneOS. Основан на [оригинальной версии 4.7.0](https://github.com/Salat39/GInputBridge/commit/bcc1917).
 
 ## Что изменено в форке
 
+- **При входящем звонке** GInputBridge пропускает обработку коротких нажатий медиакнопок, если OneOS передала управление телефонии (`keyController == 3`). Это позволяет ответить кнопкой вправо без переключения трека.
 - **Текущий источник звука сохраняется при запуске GInputBridge.** Приложение больше не переводит OneOS в ONLINE при инициализации. Это позволяет продолжать слушать штатное радио, если оно уже выбрано. Использована [правка mmwtl/nodefaultonline](https://github.com/mmwtl/GInputBridge/commit/3c03800d4739a848e8646d9c711bb84d29d70836).
 - **Добавлена совместимость с [форком GMediaProxy](https://github.com/OXIDIZ/GMediaProxy) 1.2.1 (1040).** GInputBridge распознаёт его по сертификату подписи. Когда выбран ONLINE, команды «предыдущий трек», «следующий трек» и «воспроизведение/пауза» могут передаваться через OneOS MediaCenter в GMediaProxy, а оттуда в выбранную медиасессию.
 

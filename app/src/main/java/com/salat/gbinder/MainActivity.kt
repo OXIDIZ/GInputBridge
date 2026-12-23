@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -48,7 +49,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -120,6 +121,7 @@ import com.salat.gbinder.features.launcher.BACKUP_DIVIDER
 import com.salat.gbinder.features.launcher.backupIconsToString
 import com.salat.gbinder.features.launcher.restoreIconsFromString
 import com.salat.gbinder.mappers.resolveKeyCodeLabel
+import com.salat.gbinder.mappers.resolveShortClickLabel
 import com.salat.gbinder.mappers.toAllDisplay
 import com.salat.gbinder.mappers.toDisplayAdbState
 import com.salat.gbinder.mappers.toDisplayIcon
@@ -130,7 +132,6 @@ import com.salat.gbinder.screenParts.RenderGroupTitle
 import com.salat.gbinder.screenParts.RenderKeyBinds
 import com.salat.gbinder.screenParts.RenderSpoilerButton
 import com.salat.gbinder.screenParts.UiScaleDialog
-import com.salat.gbinder.statekeeper.domain.repository.StateKeeperRepository
 import com.salat.gbinder.ui.BaseButton
 import com.salat.gbinder.ui.ConfirmDialog
 import com.salat.gbinder.ui.HugeSegmentToggler
@@ -178,9 +179,6 @@ class MainActivity : ComponentActivity() {
     lateinit var dataStore: DataStoreRepository
 
     @Inject
-    lateinit var stateKeeper: StateKeeperRepository
-
-    @Inject
     lateinit var keyBindStorage: KeyBindStorageRepository
 
     @Inject
@@ -213,22 +211,45 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun RenderScreen() {
-        var uiScale by remember {
-            mutableFloatStateOf(stateKeeper.uiScales.value?.first ?: DEFAULT_UI_SCALE)
-        }
         val context = LocalContext.current
+        val adbConnectionState by adb.connectionState.collectAsStateWithLifecycle()
+        var mainScreenState by remember { mutableStateOf<MainScreenState?>(null) }
+        var keyBinds by remember { mutableStateOf<List<DisplayKeyBind>?>(null) }
+
+        LaunchedEffect(Unit) {
+            dataStore.valuesFlowWithDefaults(
+                MainScreenSettingsRow.keys,
+                MainScreenSettingsRow.defaults
+            ).collect { row ->
+                mainScreenState = MainScreenState.Default.updateFrom(row)
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            dataStore.getValueFlow(GeneralPrefs.KEY_BINDS).collect { json ->
+                keyBinds = if (json == null) emptyList() else withContext(Dispatchers.IO) {
+                    buildDisplayKeyBinds(json, context)
+                }
+            }
+        }
+
+        val uiScale = remember { derivedStateOf { mainScreenState?.uiScale } }.value
+        if (uiScale == null) {
+            val view = LocalView.current
+            DisposableEffect(view) {
+                val waitForSettings = ViewTreeObserver.OnPreDrawListener { false }
+                view.viewTreeObserver.addOnPreDrawListener(waitForSettings)
+                onDispose { view.viewTreeObserver.removeOnPreDrawListener(waitForSettings) }
+            }
+            return
+        }
+
         val density = LocalDensity.current
         val scaledDensity = remember(density, uiScale) {
             Density(
                 density.density * uiScale,
                 density.fontScale * uiScale
             )
-        }
-
-        LaunchedEffect(Unit) {
-            stateKeeper.uiScales.collect { updatedUiScale ->
-                uiScale = updatedUiScale?.first ?: DEFAULT_UI_SCALE
-            }
         }
 
         AppTheme(
@@ -250,46 +271,6 @@ class MainActivity : ComponentActivity() {
             var showGeelyLauncherSettings by remember { mutableStateOf(false) }
             var showAdbTerminal by rememberSaveable { mutableStateOf(false) }
             var showApiDocumentation by rememberSaveable { mutableStateOf(false) }
-
-            var mainScreenState by rememberSaveable(
-                stateSaver = MainScreenState.saver
-            ) { mutableStateOf(MainScreenState.Default) }
-            var keyBinds by remember { mutableStateOf<List<DisplayKeyBind>?>(null) }
-
-            var adbConnectionState by remember {
-                mutableStateOf<DisplayAdbState>(
-                    DisplayAdbState.Disconnected
-                )
-            }
-            var readyUi by remember { mutableStateOf(false) }
-
-            LaunchedEffect(Unit) {
-                launch {
-                    adb.connectionState.collect { state ->
-                        adbConnectionState = state.toDisplayAdbState()
-                    }
-                }
-            }
-            LaunchedEffect(Unit) {
-                launch {
-                    dataStore.valuesFlowWithDefaults(
-                        MainScreenSettingsRow.keys,
-                        MainScreenSettingsRow.defaults
-                    ).collect { row ->
-                        mainScreenState = mainScreenState.updateFrom(row)
-                    }
-                }
-                launch {
-                    dataStore.getValueFlow(GeneralPrefs.KEY_BINDS).collect { json ->
-                        json?.let {
-                            keyBinds = withContext(Dispatchers.IO) {
-                                buildDisplayKeyBinds(it, context)
-                            }
-                        }
-                    }
-                }
-                readyUi = true
-            }
 
             LaunchedEffect(updateDownloadState) {
                 runCatching {
@@ -340,6 +321,7 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    val settings = mainScreenState ?: return@Scaffold
 
                     val importBindsConfirmDialog by remember { derivedStateOf { bindsImport.isNotEmpty() } }
                     if (importBindsConfirmDialog) {
@@ -392,7 +374,7 @@ class MainActivity : ComponentActivity() {
                             onCancel = { actionBindLockConfirmDialog = null },
                             onDismiss = { actionBindLockConfirmDialog = null },
                             onClick = {
-                                mainScreenState = mainScreenState.copy(suppressionMode = true)
+                                mainScreenState = mainScreenState?.copy(suppressionMode = true)
                                 actionBindLockConfirmDialog = null
                                 scope.launch {
                                     dataStore.saveValue(
@@ -444,7 +426,7 @@ class MainActivity : ComponentActivity() {
                         } else if (showConfigurator) {
                             BackHandler { showConfigurator = false }
 
-                            if (mainScreenState.configuratorWarning) {
+                            if (settings.configuratorWarning) {
 
                                 Column(
                                     modifier = Modifier.fillMaxSize(),
@@ -472,7 +454,7 @@ class MainActivity : ComponentActivity() {
                                                     false
                                                 )
                                                 mainScreenState =
-                                                    mainScreenState.copy(configuratorWarning = false)
+                                                    mainScreenState?.copy(configuratorWarning = false)
                                             }
                                         })
                                     Spacer(Modifier.height(24.dp))
@@ -497,10 +479,10 @@ class MainActivity : ComponentActivity() {
                         } else if (showSystemParams) {
                             RenderSystemParams(
                                 uiScaleState = uiScale,
-                                enableAdbHelper = mainScreenState.enableAdbHelper,
-                                adbDimAutoStop = mainScreenState.adbDimAutoStop,
+                                enableAdbHelper = settings.enableAdbHelper,
+                                adbDimAutoStop = settings.adbDimAutoStop,
                                 onAdbDimAutoStopChanged = {
-                                    mainScreenState = mainScreenState.copy(adbDimAutoStop = it)
+                                    mainScreenState = mainScreenState?.copy(adbDimAutoStop = it)
                                     scope.launch {
                                         dataStore.saveValue(GeneralPrefs.ADB_DIM_AUTO_STOP, it)
                                     }
@@ -513,7 +495,7 @@ class MainActivity : ComponentActivity() {
                         } else if (showAdbTerminal) {
                             BackHandler { showAdbTerminal = false }
 
-                            if (mainScreenState.adbTerminalWarning) {
+                            if (settings.adbTerminalWarning) {
                                 Column(
                                     modifier = Modifier.fillMaxSize(),
                                     verticalArrangement = Arrangement.Center,
@@ -540,7 +522,7 @@ class MainActivity : ComponentActivity() {
                                                     false
                                                 )
                                                 mainScreenState =
-                                                    mainScreenState.copy(adbTerminalWarning = false)
+                                                    mainScreenState?.copy(adbTerminalWarning = false)
                                             }
                                         })
                                     Spacer(Modifier.height(24.dp))
@@ -557,12 +539,10 @@ class MainActivity : ComponentActivity() {
                             )
                         } else if (showApiDocumentation) {
                             RenderApiDocumentationScreen(onClose = { showApiDocumentation = false })
-                        } else if (readyUi) {
+                        } else {
                             RenderMainContent(
-                                mainScreenState = mainScreenState,
+                                mainScreenState = settings,
                                 updateMainScreenState = { mainScreenState = it },
-                                uiScale = uiScale,
-                                updateUiScale = { uiScale = it },
                                 appUpdateInfo = appUpdateInfo,
                                 updateDownloadState = updateDownloadState,
                                 keyBinds = keyBinds,
@@ -570,7 +550,7 @@ class MainActivity : ComponentActivity() {
                                 isNotificationServiceEnabled = isNotificationServiceEnabled,
                                 isDebugMInstalled = isDebugMInstalled,
                                 isMConfigMInstalled = isMConfigMInstalled,
-                                adbConnectionState = adbConnectionState,
+                                adbConnectionState = adbConnectionState.toDisplayAdbState(),
                                 openConfigurator = {
                                     showConfigurator = true
                                 },
@@ -596,8 +576,6 @@ class MainActivity : ComponentActivity() {
     private fun ColumnScope.RenderMainContent(
         mainScreenState: MainScreenState,
         updateMainScreenState: (MainScreenState) -> Unit,
-        uiScale: Float,
-        updateUiScale: (Float) -> Unit,
         appUpdateInfo: DisplayAppUpdate?,
         updateDownloadState: UiDownloadState?,
         keyBinds: List<DisplayKeyBind>?,
@@ -615,10 +593,10 @@ class MainActivity : ComponentActivity() {
     ) {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
+        val uiScale = mainScreenState.uiScale
 
         suspend fun disableAltButtons() {
             dataStore.saveValue(GeneralPrefs.ALT_MENU, false)
-            dataStore.saveValue(GeneralPrefs.ALT_MUTE, false)
         }
 
         suspend fun enableAltButtonsSupport() {
@@ -851,6 +829,7 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.height(24.dp))
             }
         }
+
         RenderGroupDivider()
         Spacer(Modifier.height(24.dp))
 
@@ -869,28 +848,6 @@ class MainActivity : ComponentActivity() {
                 scope.launch(Dispatchers.IO) {
                     dataStore.saveValue(
                         GeneralPrefs.ALT_MENU,
-                        enable
-                    )
-                    if (enable) enableAltButtonsSupport()
-                }
-            }
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        // custom mute
-        RenderSwitcher(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            title = stringResource(R.string.alternative_mute_detection),
-            subtitle = stringResource(R.string.alternative_mute_detection_desc),
-            value = mainScreenState.altMute,
-            enable = true,
-            groupDivider = false,
-            onChange = { enable ->
-                updateMainScreenState(mainScreenState.copy(altMute = enable))
-                scope.launch(Dispatchers.IO) {
-                    dataStore.saveValue(
-                        GeneralPrefs.ALT_MUTE,
                         enable
                     )
                     if (enable) enableAltButtonsSupport()
@@ -997,8 +954,7 @@ class MainActivity : ComponentActivity() {
                 showBindingDialog = true
             }
 
-            val showShareButton by remember { derivedStateOf { keyBinds?.isNotEmpty() == true } }
-            if (showShareButton) {
+            if (!keyBinds.isNullOrEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -1800,7 +1756,7 @@ class MainActivity : ComponentActivity() {
                     UiScaleDialog(
                         uiScaleState = uiScale,
                         onChangeUiScale = { newValue ->
-                            updateUiScale(newValue)
+                            updateMainScreenState(mainScreenState.copy(uiScale = newValue))
                             scope.launch(Dispatchers.IO) {
                                 dataStore.saveValue(
                                     GeneralPrefs.APP_UI_SCALE,
@@ -1822,24 +1778,6 @@ class MainActivity : ComponentActivity() {
 
                 Spacer(Modifier.height(12.dp))
 
-                // is md target broadcast
-                RenderSwitcher(
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    title = stringResource(R.string.broadcast_intents),
-                    subtitle = stringResource(R.string.broadcast_intents_desc),
-                    value = mainScreenState.fullBroadcast,
-                    enable = true,
-                    groupDivider = false,
-                    onChange = {
-                        updateMainScreenState(mainScreenState.copy(fullBroadcast = it))
-                        scope.launch(Dispatchers.IO) {
-                            dataStore.saveValue(GeneralPrefs.FULL_BROADCAST, it)
-                        }
-                    }
-                )
-
-                Spacer(Modifier.height(12.dp))
-
                 // track keycode event
                 RenderSwitcher(
                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -1854,64 +1792,6 @@ class MainActivity : ComponentActivity() {
                             dataStore.saveValue(GeneralPrefs.TRACK_KEY_EVENTS, it)
                         }
                     }
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                val appPanelStepSlider = stringResource(R.string.app_panel_step_delay)
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 42.dp),
-                    textAlign = TextAlign.Left,
-                    text = "$appPanelStepSlider: " +
-                            mainScreenState.appPanelStepDelay.toDecimalSecondString(1),
-                    color = AppTheme.colors.contentPrimary
-                )
-                ValueSlider(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 36.dp),
-                    value = mainScreenState.appPanelStepDelay,
-                    valueRange = 500..5000,
-                    onValueChange = { newValue ->
-                        updateMainScreenState(mainScreenState.copy(appPanelStepDelay = newValue))
-                        scope.launch(Dispatchers.IO) {
-                            dataStore.saveValue(GeneralPrefs.APP_PANEL_STEP_DELAY, newValue)
-                        }
-                    },
-                    enabled = true,
-                    defaultMark = MainScreenState.Default.appPanelStepDelay,
-                    step = 100
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                val fnPanelHideSlider = stringResource(R.string.fn_panel_hide_delay)
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 42.dp),
-                    textAlign = TextAlign.Left,
-                    text = "$fnPanelHideSlider: " +
-                            mainScreenState.fnPanelHideDelay.toDecimalSecondString(1),
-                    color = AppTheme.colors.contentPrimary
-                )
-                ValueSlider(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 36.dp),
-                    value = mainScreenState.fnPanelHideDelay,
-                    valueRange = 1000..10000,
-                    onValueChange = { newValue ->
-                        updateMainScreenState(mainScreenState.copy(fnPanelHideDelay = newValue))
-                        scope.launch(Dispatchers.IO) {
-                            dataStore.saveValue(GeneralPrefs.FN_PANEL_HIDE_DELAY, newValue)
-                        }
-                    },
-                    enabled = true,
-                    defaultMark = MainScreenState.Default.fnPanelHideDelay,
-                    step = 100
                 )
 
                 // debug options
@@ -2582,11 +2462,12 @@ class MainActivity : ComponentActivity() {
         val apps = keyBindStorage.parseBinds(json)
 
         return apps.map { (bindName, action) ->
+            val keyCodes = extractInts(bindName)
             DisplayKeyBind(
                 bindName = bindName,
-                keyNames = extractInts(bindName).map { context.resolveKeyCodeLabel(it) },
+                keyNames = keyCodes.map { context.resolveKeyCodeLabel(it) },
                 action = action.action.toDisplayKeyAction(),
-                type = bindName.toBindType(context),
+                type = bindName.toBindType(context, keyCodes.singleOrNull()),
                 app = resolveBindApp(action.action, action.value),
                 appCarouselSummaries = resolveBindAppCarousel(action.action, action.value),
                 link = resolveBindLink(action.action, action.value),
@@ -2600,9 +2481,9 @@ class MainActivity : ComponentActivity() {
         }.filter { it.keyNames.isNotEmpty() }
     }
 
-    private fun String.toBindType(context: Context): String {
+    private fun String.toBindType(context: Context, keyCode: Int?): String {
         return when {
-            startsWith("sc") -> context.getString(R.string.kbd_pattern_short2)
+            startsWith("sc") -> context.resolveShortClickLabel(keyCode, compact = true)
             startsWith("ml") -> ""
             startsWith("lp") -> context.getString(R.string.kbd_pattern_long2)
             startsWith("dc") -> context.getString(R.string.kbd_pattern_double2)
@@ -2775,6 +2656,7 @@ class MainActivity : ComponentActivity() {
         KeyBindAction.RECENTS -> DisplayKeyAction.RECENTS
         KeyBindAction.ANDROID_BACK -> DisplayKeyAction.ANDROID_BACK
         KeyBindAction.ANDROID_HOME -> DisplayKeyAction.ANDROID_HOME
+        KeyBindAction.YANDEX_NAVI_ALICE -> DisplayKeyAction.YANDEX_NAVI_ALICE
         KeyBindAction.NIGHT_MODE -> DisplayKeyAction.NIGHT_MODE
         KeyBindAction.NAVIGATE_TO_PAST_APP -> DisplayKeyAction.NAVIGATE_TO_PAST_APP
         KeyBindAction.CAR_FUNCTION -> DisplayKeyAction.CAR_FUNCTION
@@ -2839,7 +2721,6 @@ private object MainScreenSettingsRow {
     val keys: Array<Preferences.Key<*>> = arrayOf(
         GeneralPrefs.DATA_SYNC_ENABLED,
         GeneralPrefs.DEBUG_MODE,
-        GeneralPrefs.FULL_BROADCAST,
         GeneralPrefs.TRACK_KEY_EVENTS,
         GeneralPrefs.CUSTOM_LONG_PRESS_ENABLED,
         GeneralPrefs.CUSTOM_LONG_PRESS_TIME,
@@ -2864,12 +2745,12 @@ private object MainScreenSettingsRow {
         GeneralPrefs.ADB_HELPER_PORT,
         GeneralPrefs.ADB_DIM_AUTO_STOP,
         GeneralPrefs.ALT_MENU,
-        GeneralPrefs.ALT_MUTE,
         GeneralPrefs.ALT_LONG_TIME,
         NoBackupPrefs.ADB_TERMINAL_WARNING,
         NoBackupPrefs.ADVANCED_SETTINGS_EXPANDED,
         GeneralPrefs.APP_PANEL_STEP_DELAY,
         GeneralPrefs.FN_PANEL_HIDE_DELAY,
+        GeneralPrefs.APP_UI_SCALE,
     )
 
     val defaults: List<Any?> = MainScreenState.Default.toSettingsRow()

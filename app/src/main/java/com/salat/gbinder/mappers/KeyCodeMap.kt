@@ -1,7 +1,28 @@
 package com.salat.gbinder.mappers
 
 import android.content.Context
+import com.geely.lib.oneosapi.input.KeyCode
 import com.salat.gbinder.R
+import com.salat.gbinder.entity.KeyBindPattern
+
+private fun Int?.isWheelScrollCode() =
+    this == KeyCode.KEYCODE_R_VOLUME_UP || this == KeyCode.KEYCODE_R_VOLUME_DOWN
+
+fun Context.resolveShortClickLabel(code: Int?, compact: Boolean = false): String = if (code.isWheelScrollCode()) {
+    getString(if (compact) R.string.kbd_pattern_wheel_scroll2 else R.string.kbd_pattern_wheel_scroll)
+} else {
+    getString(if (compact) R.string.kbd_pattern_short2 else R.string.kbd_pattern_short)
+}
+
+fun Context.resolveKeyBindHint(pattern: KeyBindPattern): String? {
+    if (pattern !is KeyBindPattern.ShortClick) return null
+    return when (pattern.keyCode) {
+        KeyCode.KEYCODE_R_VOLUME_UP -> getString(R.string.kbd_hint_volume_up)
+        KeyCode.KEYCODE_R_VOLUME_DOWN -> getString(R.string.kbd_hint_volume_down)
+        KeyCode.KEYCODE_R_VOLUME_MUTE -> getString(R.string.kbd_hint_mute)
+        else -> null
+    }
+}
 
 fun Context.resolveKeyCodeLabel(code: Int): String = when (code) {
     119 -> getString(R.string.key_label_star)

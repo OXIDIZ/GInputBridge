@@ -25,8 +25,8 @@ android {
 //        applicationId = "com.ecarx.hardkeytest"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1750
-        versionName = "4.6.2"
+        versionCode = 1805
+        versionName = "4.7.0"
 
         setProperty("archivesBaseName", "$versionName[$versionCode]GInputBridge-$gitBranch")
 
@@ -34,6 +34,7 @@ android {
     }
 
     buildFeatures {
+        aidl = true
         buildConfig = true
     }
 
@@ -167,6 +168,7 @@ dependencies {
     ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.hilt.compose)
 
+    implementation(libs.androidx.profileinstaller)
     "baselineProfile"(project(":baselineprofile"))
 
     testImplementation(libs.junit)

@@ -20,11 +20,14 @@ enum class CarFunction(
     @StringRes val titleRes: Int,
     @DrawableRes val iconRes: Int,
     @StringRes val descRes: Int? = null,
+    @StringRes val touchDescRes: Int? = descRes,
 ) {
     CLIMATE_MENU(R.string.car_fn_climate_menu, R.drawable.ic_fn_climate, R.string.car_fn_climate_menu_desc),
     WHEEL_HEAT(R.string.car_fn_wheel_heat, R.drawable.ic_fn_wheel_heat_0, R.string.car_fn_wheel_heat_desc),
     DRIVER_HEAT(R.string.car_fn_driver_heat, R.drawable.ic_fn_seat_heat_driver_0, R.string.car_fn_driver_heat_desc),
     PASSENGER_HEAT(R.string.car_fn_passenger_heat, R.drawable.ic_fn_seat_heat_passenger_0, R.string.car_fn_passenger_heat_desc),
+    REAR_LEFT_HEAT(R.string.car_fn_rear_left_heat, R.drawable.ic_fn_seat_passenger_left_level0, R.string.car_fn_rear_left_heat_desc),
+    REAR_RIGHT_HEAT(R.string.car_fn_rear_right_heat, R.drawable.ic_fn_seat_passenger_right_level0, R.string.car_fn_rear_right_heat_desc),
     DRIVER_VENT(R.string.car_fn_driver_vent, R.drawable.ic_fn_seat_vent_driver_0, R.string.car_fn_driver_vent_desc),
     PASSENGER_VENT(R.string.car_fn_passenger_vent, R.drawable.ic_fn_seat_vent_passenger_0, R.string.car_fn_passenger_vent_desc),
     FRONT_DEFROST(R.string.car_fn_front_defrost, R.drawable.ic_fn_front_defrost, R.string.car_fn_front_defrost_desc),
@@ -42,7 +45,12 @@ enum class CarFunction(
         R.drawable.ic_fn_mirror_settings,
         R.string.car_fn_mirror_settings_desc,
     ),
-    LIGHT(R.string.car_fn_light, R.drawable.ic_fn_light, R.string.car_fn_light_desc),
+    LIGHT(
+        R.string.car_fn_light,
+        R.drawable.ic_fn_light,
+        R.string.car_fn_light_desc,
+        R.string.car_fn_light_touch_desc,
+    ),
     SEAT_MEMORY(R.string.car_fn_seat_memory, R.drawable.ic_fn_seat_memory, R.string.car_fn_seat_memory_desc),
     TRUNK(R.string.car_fn_trunk, R.drawable.ic_fn_trunk, R.string.car_fn_trunk_desc),
     WIPERS(R.string.car_fn_wipers, R.drawable.ic_fn_wipers, R.string.car_fn_wipers_desc),
@@ -56,7 +64,7 @@ enum class CarFunction(
     fun isAvailableFor(model: CarModel?): Boolean = when (this) {
         LIGHT -> model == CarModel.PREFACE
         FRONT_DEFROST -> model != null
-        SEAT_MEMORY -> model != CarModel.PREFACE
+        SEAT_MEMORY, REAR_LEFT_HEAT, REAR_RIGHT_HEAT -> model != CarModel.PREFACE
         DRIVER_VENT, PASSENGER_VENT -> model != CarModel.CITYRAY
         else -> true
     }
@@ -92,6 +100,18 @@ enum class CarFunction(
             R.drawable.ic_fn_seat_heat_passenger_2,
             R.drawable.ic_fn_seat_heat_passenger_3,
         )
+        REAR_LEFT_HEAT -> listOf(
+            R.drawable.ic_fn_seat_passenger_left_level0,
+            R.drawable.ic_fn_seat_passenger_left_level1,
+            R.drawable.ic_fn_seat_passenger_left_level2,
+            R.drawable.ic_fn_seat_passenger_left_level3,
+        )
+        REAR_RIGHT_HEAT -> listOf(
+            R.drawable.ic_fn_seat_passenger_right_level0,
+            R.drawable.ic_fn_seat_passenger_right_level1,
+            R.drawable.ic_fn_seat_passenger_right_level2,
+            R.drawable.ic_fn_seat_passenger_right_level3,
+        )
         DRIVER_VENT -> listOf(
             R.drawable.ic_fn_seat_vent_driver_0,
             R.drawable.ic_fn_seat_vent_driver_1,
@@ -108,16 +128,22 @@ enum class CarFunction(
     }
 
     fun hasConfigurableDefaultLevel(): Boolean = when (this) {
-        WHEEL_HEAT, DRIVER_HEAT, PASSENGER_HEAT, DRIVER_VENT, PASSENGER_VENT -> true
+        WHEEL_HEAT, DRIVER_HEAT, PASSENGER_HEAT, REAR_LEFT_HEAT, REAR_RIGHT_HEAT,
+        DRIVER_VENT, PASSENGER_VENT -> true
         else -> false
     }
 
-    fun hasConfigurableTempStep(): Boolean = this == CLIMATE_MENU
+    fun hasClimateSettings(): Boolean = this == CLIMATE_MENU
+
+    fun hasSeatMemorySettings(model: CarModel?): Boolean =
+        this == SEAT_MEMORY && (BuildConfig.DEBUG || model == CarModel.CITYRAY)
 
     fun defaultLevelPrefKey(): Preferences.Key<Int>? = when (this) {
         WHEEL_HEAT -> GeneralPrefs.CAR_FN_DEFAULT_WHEEL_HEAT
         DRIVER_HEAT -> GeneralPrefs.CAR_FN_DEFAULT_DRIVER_HEAT
         PASSENGER_HEAT -> GeneralPrefs.CAR_FN_DEFAULT_PASSENGER_HEAT
+        REAR_LEFT_HEAT -> GeneralPrefs.CAR_FN_DEFAULT_REAR_LEFT_HEAT
+        REAR_RIGHT_HEAT -> GeneralPrefs.CAR_FN_DEFAULT_REAR_RIGHT_HEAT
         DRIVER_VENT -> GeneralPrefs.CAR_FN_DEFAULT_DRIVER_VENT
         PASSENGER_VENT -> GeneralPrefs.CAR_FN_DEFAULT_PASSENGER_VENT
         else -> null
@@ -127,6 +153,8 @@ enum class CarFunction(
         const val DEFAULT_HEAT_VENT_LEVEL = 3
         const val DEFAULT_CLIMATE_TEMP_STEP = 0.5f
         val CLIMATE_TEMP_STEPS = listOf(0.5f, 1.0f)
+
+        fun defaultSeatMemoryStock(model: CarModel?): Boolean = model == CarModel.CITYRAY
 
         fun fromValue(raw: String): CarFunction? =
             entries.firstOrNull { it.name == raw.trim() }
@@ -152,6 +180,8 @@ object CarFunctionIds {
     const val ZONE_DRIVER = 1
     const val ZONE_PASSENGER = 4
     const val ZONE_ROW_1_ALL = 8
+    const val ZONE_REAR_LEFT = 16
+    const val ZONE_REAR_RIGHT = 64
     const val ZONE_TRUNK = 536870912
     const val AREA_DOOR_REAR = ZONE_TRUNK
     const val TRUNK_CLOSE = 0
