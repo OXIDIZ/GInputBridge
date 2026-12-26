@@ -1108,10 +1108,6 @@ class App : Application(), ImageLoaderFactory {
         launch {
             dataStore.getValueFlow(GeneralPrefs.LEGACY_SOURCE_MANAGEMENT).collect {
                 sourceManagement = it ?: false
-
-                if (isAppEnabled && isOnlineBootSwitch()) {
-                    resetIfOtherAudioSource()
-                }
             }
         }
         launch {
@@ -1375,16 +1371,16 @@ class App : Application(), ImageLoaderFactory {
             )
         } */
 
-        startMediaCenterBind(switchOnline = true)
+        startMediaCenterBind(reconnecting = false)
     }
 
-    private fun startMediaCenterBind(switchOnline: Boolean) = synchronized(mediaBindLock) {
+    private fun startMediaCenterBind(reconnecting: Boolean) = synchronized(mediaBindLock) {
         if (mediaCenterInitJob?.isActive != true) {
             val generation = mediaBindGen
             mediaCenterInitJob = appScope.launchDynamicRetry(
                 initBlock = {
                     try {
-                        val isAlive = initMediaCenterManager(generation, switchOnline)
+                        val isAlive = initMediaCenterManager(generation, reconnecting)
                         debugDeepLog("[MediaCenterManager] ${if (isAlive) "is" else "not"} alive")
                         isAlive
                     } catch (e: Exception) {
@@ -1962,7 +1958,7 @@ class App : Application(), ImageLoaderFactory {
 
     private fun initMediaCenterManager(
         generation: Long,
-        switchOnline: Boolean,
+        reconnecting: Boolean,
     ): Boolean = synchronized(mediaBindLock) {
         if (generation != mediaBindGen) return@synchronized false
         val manager = OneOSApiManager.getInstance(this@App).mediaCenterManager
@@ -1971,7 +1967,7 @@ class App : Application(), ImageLoaderFactory {
         if (mSourceStateListener != null) clearMediaCenterBind()
 
         try {
-            if (!switchOnline) {
+            if (reconnecting) {
                 runCatching { manager.runHeartbeatPacket() }.onFailure { Timber.e(it) }
             }
             mMediaCenterManager = manager
@@ -2000,9 +1996,6 @@ class App : Application(), ImageLoaderFactory {
             val sourceKey = source?.asString() ?: "UNKNOWN"
             karaokeFocus.onServiceReady(source.isKaraokeControl, sourceKey)
             announceAudioSource()
-            if (switchOnline) runWhenAppEnabled(DeferredAction.BOOT_ONLINE_SWITCH) { inWindow ->
-                if (inWindow && isOnlineBootSwitch()) resetIfOtherAudioSource()
-            }
             debugDeepLog("[MediaCenterManager] ready generation=$generation")
             true
         } catch (e: Exception) {
@@ -2411,7 +2404,7 @@ class App : Application(), ImageLoaderFactory {
         dataStore.getValueFlow(GeneralPrefs.DATA_SYNC_ENABLED).collect { applyAppEnabled(it ?: false) }
     }
 
-    private enum class DeferredAction { BOOT_ONLINE_SWITCH, DRIVE_MODE_RESTORE, AUDIO_SOURCE_ANNOUNCE }
+    private enum class DeferredAction { DRIVE_MODE_RESTORE, AUDIO_SOURCE_ANNOUNCE }
 
     private val deferredActions = mutableMapOf<DeferredAction, () -> Unit>()
 
@@ -4311,7 +4304,7 @@ class App : Application(), ImageLoaderFactory {
             if (code == 3) {
                 synchronized(mediaBindLock) {
                     cancelMediaCenterManager()
-                    startMediaCenterBind(switchOnline = false)
+                    startMediaCenterBind(reconnecting = true)
                 }
             }
         }
